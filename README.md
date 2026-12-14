@@ -188,3 +188,45 @@ MSIのログから、エラーや拒否を示す行を探す（英語と日本�
 ```powershell
 Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi.log" -Pattern "Return value 3|エラー|失敗|Error|DowngradeError|newer|既に|新しい|ポリシー|policy" | Select-Object -First 15 | ForEach-Object { $_.Line.Trim() }
 ```
+
+## 10. ファイル展開の途中で止まる原因を調べる（セキュリティソフト・空き容量）
+
+Cドライブの空き（GB）と、Chromeの一時フォルダの中身
+
+```powershell
+[math]::Round((Get-PSDrive C).Free/1GB,1); Get-ChildItem "C:\Program Files\Google\Chrome\Temp" -Force -ErrorAction SilentlyContinue | Select-Object Name,LastWriteTime
+```
+
+入っているセキュリティ製品（Windowsに登録されているもの）
+
+```powershell
+Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntivirusProduct -ErrorAction SilentlyContinue | Select-Object displayName,productState
+```
+
+セキュリティ関連のサービス（動いているもの）
+
+```powershell
+Get-Service | Where-Object { $_.Status -eq "Running" -and ($_.DisplayName -match "EDR|Trellix|FireEye|xagt|Trend|ウイルスバスター|LANSCOPE|Cato|Defender|セキュリティ|Security|Agent") } | Select-Object Name,DisplayName | Format-Table -AutoSize -Wrap
+```
+
+Windows Defenderの動作状態（他社製品がある場合は passive になる）
+
+```powershell
+Get-MpComputerStatus -ErrorAction SilentlyContinue | Select-Object AMRunningMode,AntivirusEnabled,RealTimeProtectionEnabled
+```
+
+Defenderが「ブロック・隔離」した記録（直近20件）
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName="Microsoft-Windows-Windows Defender/Operational"; Id=1116,1117,1121,1122,5007} -MaxEvents 20 -ErrorAction SilentlyContinue | Select-Object TimeCreated,Id,@{n="Msg";e={$_.Message.Substring(0,[Math]::Min(100,$_.Message.Length))}} | Format-Table -AutoSize -Wrap
+```
+
+直近2時間のアプリケーションのエラー（インストーラーの異常終了があれば出る）
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName="Application"; Level=2; StartTime=(Get-Date).AddHours(-2)} -MaxEvents 20 -ErrorAction SilentlyContinue | Select-Object TimeCreated,ProviderName,Id,@{n="Msg";e={$_.Message.Substring(0,[Math]::Min(100,$_.Message.Length))}} | Format-Table -AutoSize -Wrap
+```
+
+結果は、画面の写真を撮るか、読める範囲で控えてください。出力が長い場合は、上から順に1つずつ実行し、それぞれ撮影してください。
+
+セキュリティソフトの設定は、この段階では変更しません（原因の確認だけです）。
