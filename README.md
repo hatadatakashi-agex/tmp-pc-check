@@ -258,3 +258,37 @@ Test-NetConnection dl.google.com -Port 443 | Select-Object ComputerName,TcpTestS
 ```powershell
 Test-NetConnection msedge.sf.dl.delivery.mp.microsoft.com -Port 443 | Select-Object ComputerName,TcpTestSucceeded
 ```
+
+
+## 12. 最新版MSIをコマンドでダウンロードして入れる（1行ずつ実行）
+回線確認（§11）の結果：従量制課金ではなく、Google・Microsoftの配信サーバーにも接続できています。
+
+### 12-1. Chrome：ダウンロード
+```powershell
+$d="$env:USERPROFILE\Downloads"; Invoke-WebRequest "https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi" -OutFile "$d\chrome_latest.msi"; "サイズ: " + (Get-Item "$d\chrome_latest.msi").Length
+```
+
+### 12-2. Chrome：インストール
+```powershell
+$d="$env:USERPROFILE\Downloads"; New-Item -ItemType Directory -Force "$env:USERPROFILE\Desktop\logs" | Out-Null; $p=Start-Process msiexec -ArgumentList "/i `"$d\chrome_latest.msi`" /qn /l*v `"$env:USERPROFILE\Desktop\logs\chrome_msi_latest.log`"" -Wait -PassThru; "ExitCode: " + $p.ExitCode
+```
+
+### 12-3. Chrome：バージョン確認
+```powershell
+(Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
+```
+
+### 12-4. Edge：ダウンロード
+```powershell
+$d="$env:USERPROFILE\Downloads"; Invoke-WebRequest "https://go.microsoft.com/fwlink/?linkid=2093437" -OutFile "$d\edge_latest.msi"; "サイズ: " + (Get-Item "$d\edge_latest.msi").Length
+```
+
+### 12-5. Edge：インストール
+```powershell
+$d="$env:USERPROFILE\Downloads"; $p=Start-Process msiexec -ArgumentList "/i `"$d\edge_latest.msi`" /qn /l*v `"$env:USERPROFILE\Desktop\logs\edge_msi_latest.log`"" -Wait -PassThru; "ExitCode: " + $p.ExitCode
+```
+
+### 12-6. Edge：バージョン確認
+```powershell
+(Get-Item "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
+```
