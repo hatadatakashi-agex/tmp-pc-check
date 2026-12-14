@@ -230,3 +230,31 @@ Get-WinEvent -FilterHashtable @{LogName="Application"; Level=2; StartTime=(Get-D
 結果は、画面の写真を撮るか、読める範囲で控えてください。出力が長い場合は、上から順に1つずつ実行し、それぞれ撮影してください。
 
 セキュリティソフトの設定は、この段階では変更しません（原因の確認だけです）。
+
+
+## 11. 回線の確認（従量制課金・テザリング）
+PowerShell（管理者）で、1行ずつ実行します。
+
+### 11-1. 接続の種類と従量制課金の判定
+```powershell
+Get-NetConnectionProfile | Select-Object InterfaceAlias,NetworkCategory,IPv4Connectivity
+```
+
+```powershell
+[void][Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime]; $c=[Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile().GetConnectionCost(); $c | Select-Object NetworkCostType,Roaming,OverDataLimit,ApproachingDataLimit
+```
+NetworkCostType が Fixed または Variable なら従量制課金です（Unrestricted なら通常）。
+
+### 11-2. 現在のIPアドレス
+```powershell
+Get-NetIPAddress -AddressFamily IPv4 | Where-Object {$_.IPAddress -notlike '169.*' -and $_.IPAddress -ne '127.0.0.1'} | Select-Object InterfaceAlias,IPAddress
+```
+
+### 11-3. 更新サービスの接続確認
+```powershell
+Test-NetConnection dl.google.com -Port 443 | Select-Object ComputerName,TcpTestSucceeded
+```
+
+```powershell
+Test-NetConnection msedge.sf.dl.delivery.mp.microsoft.com -Port 443 | Select-Object ComputerName,TcpTestSucceeded
+```
