@@ -61,13 +61,13 @@ MSIファイルは、ダウンロードフォルダに置いてある前提で�
 Edge
 
 ```powershell
-$p=Start-Process msiexec -ArgumentList '/i "$env:USERPROFILE\Downloads\MicrosoftEdgeEnterpriseX64.msi" /qn /l*v "$env:USERPROFILE\Desktop\logs\edge_msi.log"' -Wait -PassThru; "ExitCode: " + $p.ExitCode
+$p=Start-Process msiexec -ArgumentList "/i `"$env:USERPROFILE\Downloads\MicrosoftEdgeEnterpriseX64.msi`" /qn /l*v `"$env:USERPROFILE\Desktop\logs\edge_msi.log`"" -Wait -PassThru; "ExitCode: " + $p.ExitCode
 ```
 
 Chrome
 
 ```powershell
-$p=Start-Process msiexec -ArgumentList '/i "$env:USERPROFILE\Downloads\googlechromestandaloneenterprise64.msi" /qn /l*v "$env:USERPROFILE\Desktop\logs\chrome_msi.log"' -Wait -PassThru; "ExitCode: " + $p.ExitCode
+$p=Start-Process msiexec -ArgumentList "/i `"$env:USERPROFILE\Downloads\googlechromestandaloneenterprise64.msi`" /qn /l*v `"$env:USERPROFILE\Desktop\logs\chrome_msi.log`"" -Wait -PassThru; "ExitCode: " + $p.ExitCode
 ```
 
 ExitCode が 0 なら成功です。3010 は成功で、再起動が必要です。その後、1と2をもう一度実行して、番号が変わったかを確認します。
