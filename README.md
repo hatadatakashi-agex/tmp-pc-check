@@ -379,6 +379,25 @@ reg export "HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall
 Get-ChildItem $b | Select-Object Name,Length
 ```
 
+### 16-1b 退避が遅いとき（5分以上終わらない場合）
+
+Chromeのフォルダの中の Temp に、失敗した展開の残骸が溜まっていて、コピーに時間がかかることがあります。Temp は復元に不要です。動いているコピーを Ctrl+C で止めて、次を実行してください（途中までのコピーは上書きされます）。
+
+```powershell
+$b="$env:USERPROFILE\Desktop\chrome_backup"
+robocopy "C:\Program Files\Google\Chrome" "$b\Chrome_Program" /E /XD Temp /R:1 /W:1 /NFL /NDL /NP
+```
+
+終わったら、16-1の残りの行（Bookmarks のコピーと、reg export の3行、最後の一覧）だけ実行してください。
+
+Temp のサイズを知りたいときは、次を実行してください（任意）。
+
+```powershell
+"{0:N0} MB" -f ((Get-ChildItem "C:\Program Files\Google\Chrome\Temp" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum/1MB)
+```
+
+**目安：** 退避（16-1・16-1b）が20分以内に終わらないときは、16-3以降に進まず、今回の検証を見送ってください。
+
 ### 16-2 Chromeの登録を確認（写真をください）
 
 ```powershell
