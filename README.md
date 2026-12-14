@@ -292,3 +292,30 @@ $d="$env:USERPROFILE\Downloads"; $p=Start-Process msiexec -ArgumentList "/i `"$d
 ```powershell
 (Get-Item "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
 ```
+
+
+## 13. Chrome MSIが成功（ExitCode 0）なのにバージョンが変わらないときの確認（1行ずつ実行）
+
+### 13-1. Applicationフォルダの中身（159などの新しいフォルダがあるか）
+```powershell
+Get-ChildItem "C:\Program Files\Google\Chrome\Application" | Select-Object Name,LastWriteTime
+```
+
+### 13-2. MSIログの要点
+```powershell
+Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi_latest.log" -Pattern 'Installation completed|Installation failed|Product: Google Chrome|Rollback|Skipping|newer version|Return value 3|Error 1' | Select-Object -Last 20 | ForEach-Object { $_.Line.Trim() }
+```
+
+### 13-3. 登録されているバージョン
+```powershell
+(Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463C-AFF1-A69D9E530F96}").pv
+```
+
+```powershell
+Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*","HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object {$_.DisplayName -eq 'Google Chrome'} | Select-Object DisplayName,DisplayVersion
+```
+
+### 13-4. 書き込みが止められていないかの確認（テスト用のフォルダを作って消す）
+```powershell
+New-Item -ItemType Directory "C:\Program Files\Google\Chrome\Application\zz_test" | Select-Object Name; Set-Content "C:\Program Files\Google\Chrome\Application\zz_test\a.exe" "test"; Get-ChildItem "C:\Program Files\Google\Chrome\Application\zz_test" | Select-Object Name,Length; Remove-Item "C:\Program Files\Google\Chrome\Application\zz_test" -Recurse -Force
+```
