@@ -1,1 +1,74 @@
-# tmp-pc-check
+# PC確認用コマンド（一時ページ）
+
+管理者のPowerShellで、1つずつ実行します。コードの右上のコピーボタンで貼り付けできます。
+
+## 1. Edge：登録バージョンと実バージョン
+登録されているバージョン（pv）
+
+```bat
+reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9F7E}" /v pv
+```
+
+実際のバージョン
+
+```powershell
+(Get-Item "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
+```
+
+## 2. Chrome：登録バージョンと実バージョン
+登録されているバージョン（pv）
+
+```bat
+reg query "HKLM\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463C-AFF1-A69D9E530F96}" /v pv
+```
+
+実際のバージョン
+
+```powershell
+(Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
+```
+
+## 3. 更新サービスの状態とCドライブの空き
+サービス
+
+```powershell
+Get-Service gupdate,gupdatem,GoogleUpdater*,edgeupdate,edgeupdatem -ErrorAction SilentlyContinue | Format-Table Name,Status,StartType
+```
+
+Cドライブの空き（GB）
+
+```powershell
+[math]::Round((Get-PSDrive C).Free/1GB,1)
+```
+
+## 4. ログの場所を探す（手動インストールの前に）
+更新まわりのログ候補（新しい順に20件）
+
+```powershell
+Get-ChildItem -Path "C:\Program Files (x86)\Google","C:\Program Files\Google","$env:WINDIR\SystemTemp","C:\ProgramData\Microsoft\EdgeUpdate" -Recurse -Include *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 20 LastWriteTime,FullName | Format-Table -AutoSize -Wrap
+```
+
+見つかったログを、デスクトップの logs フォルダにコピー
+
+```powershell
+$d="$env:USERPROFILE\Desktop\logs"; New-Item -ItemType Directory -Force $d | Out-Null; Get-ChildItem -Path "C:\Program Files (x86)\Google","C:\Program Files\Google","$env:WINDIR\SystemTemp","C:\ProgramData\Microsoft\EdgeUpdate" -Recurse -Include *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 20 | ForEach-Object { Copy-Item $_.FullName (Join-Path $d ($_.Directory.Name + "_" + $_.Name)) -ErrorAction SilentlyContinue }; Get-ChildItem $d | Select-Object Name,Length
+```
+
+## 5. 最新版MSIの手動インストール（1〜4の記録が済んでから）
+
+MSIファイルは、ダウンロードフォルダに置いてある前提です。ファイル名が違う場合は、名前の部分を直してください。
+
+Edge
+
+```powershell
+$p=Start-Process msiexec -ArgumentList '/i "$env:USERPROFILE\Downloads\MicrosoftEdgeEnterpriseX64.msi" /qn /l*v "$env:USERPROFILE\Desktop\logs\edge_msi.log"' -Wait -PassThru; "ExitCode: " + $p.ExitCode
+```
+
+Chrome
+
+```powershell
+$p=Start-Process msiexec -ArgumentList '/i "$env:USERPROFILE\Downloads\googlechromestandaloneenterprise64.msi" /qn /l*v "$env:USERPROFILE\Desktop\logs\chrome_msi.log"' -Wait -PassThru; "ExitCode: " + $p.ExitCode
+```
+
+ExitCode が 0 なら成功です。3010 は成功で、再起動が必要です。その後、1と2をもう一度実行して、番号が変わったかを確認します。
+
