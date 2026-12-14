@@ -15,6 +15,32 @@ reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{56EB18F8-B008
 (Get-Item "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
 ```
 
+## 1b. Edgeの登録が見つからなかったとき（切り分け）
+
+Edgeの更新に登録されているキーと pv の一覧（32ビット側）
+
+```powershell
+Get-ChildItem "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients" -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName + "  pv=" + (Get-ItemProperty $_.PSPath).pv }
+```
+
+同じ確認（64ビット側）
+
+```powershell
+Get-ChildItem "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients" -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName + "  pv=" + (Get-ItemProperty $_.PSPath).pv }
+```
+
+「インストールされているアプリ」側のEdgeの登録
+
+```powershell
+Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge" -ErrorAction SilentlyContinue | Select-Object DisplayName,DisplayVersion
+```
+
+Edge更新のタスクの状態
+
+```powershell
+Get-ScheduledTask -TaskName "MicrosoftEdgeUpdate*" -ErrorAction SilentlyContinue | Select-Object TaskName,State
+```
+
 ## 2. Chrome：登録バージョンと実バージョン
 登録されているバージョン（pv）
 
