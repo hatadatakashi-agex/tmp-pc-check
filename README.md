@@ -468,3 +468,18 @@ reg import "$b\uninstall64.reg"
 ```
 
 戻したあと、Chromeを開いて起動できることを確認してください（137.0.7151.104）。
+
+### 16-8 失敗した理由を、MSIのログから取り出す（16-6が失敗したとき）
+
+16-6でExitCodeが1603などで失敗したときは、先に16-7で元のChromeに戻してから、ログを調べます。次のコマンドの結果（失敗した箇所の前後）を、写真で送ってください。
+
+```powershell
+Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi_clean.log" -Pattern "Return value 3" -Context 6,1 | Select-Object -First 3
+```
+
+「Return value 3」が見つからないときは、次を実行してください（エラーらしい行を、最大15件出します）。
+
+```powershell
+Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi_clean.log" -Pattern "Error \d+|failed|エラー|1603" | Select-Object -First 15 | ForEach-Object { $_.Line.Trim() }
+```
+
