@@ -119,3 +119,46 @@ Chromeの更新後の確認（Chromeを開いていた場合は、閉じて開�
 ```powershell
 (Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
 ```
+
+## 7. Chrome：MSIが成功（0）でも番号が変わらないとき
+
+Chromeのアプリフォルダにある、バージョン名のフォルダを一覧する（新しい番号のフォルダがあるか）
+
+```powershell
+Get-ChildItem "C:\Program Files\Google\Chrome\Application" -Directory | Select-Object Name,LastWriteTime
+```
+
+「インストールされているアプリ」側のChromeのバージョン
+
+```powershell
+Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Google Chrome" -ErrorAction SilentlyContinue | Select-Object DisplayName,DisplayVersion
+```
+
+今回使ったMSIのバージョンと結果（MSIのログから）
+
+```powershell
+Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi.log" -Pattern "ProductVersion =|Installation (completed|failed)|Return value 3" | Select-Object -First 8 | ForEach-Object { $_.Line.Trim() }
+```
+
+Chromeが起動中か（0なら起動していない）
+
+```powershell
+(Get-Process chrome -ErrorAction SilentlyContinue | Measure-Object).Count
+```
+
+Chromeの登録バージョン（pv）
+
+```powershell
+reg query "HKLM\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463C-AFF1-A69D9E530F96}" /v pv
+```
+
+## 8. 最新版MSIの用意
+
+今ダウンロードフォルダにあるChromeのMSIは 2026/11/17 の古いものです。Edgeは入っていません。
+
+このPCのブラウザで、公式サイトから最新の企業向けMSI（64ビット）をダウンロードしてください。
+
+- Chrome：Google Chrome の「Chrome Enterprise」ダウンロードページ
+- Edge：Microsoft Edge for Business のダウンロードページ（Windows 64ビット、MSI）
+
+ダウンロードしたら、6のコマンドの `*Edge*` の部分を、ファイル名に合わせて使います。Chromeも、同じ要領で名前を合わせてください。
