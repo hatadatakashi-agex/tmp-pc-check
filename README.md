@@ -98,3 +98,24 @@ $p=Start-Process msiexec -ArgumentList "/i `"$env:USERPROFILE\Downloads\googlech
 
 ExitCode が 0 なら成功です。3010 は成功で、再起動が必要です。その後、1と2をもう一度実行して、番号が変わったかを確認します。
 
+## 6. Edge：ExitCode 1619 になったとき（MSIが見つからない）
+
+ダウンロードフォルダのMSIを一覧する（名前・サイズ・更新日時）
+
+```powershell
+Get-ChildItem "$env:USERPROFILE\Downloads\*.msi" | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
+```
+
+Edgeと名前に付くMSIのうち一番新しいものを自動で選び、ブロックを解除してインストールする
+
+```powershell
+$f=(Get-ChildItem "$env:USERPROFILE\Downloads\*Edge*.msi" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName; $f; Unblock-File $f; $p=Start-Process msiexec -ArgumentList "/i `"$f`" /qn /l*v `"$env:USERPROFILE\Desktop\logs\edge_msi2.log`"" -Wait -PassThru; "ExitCode: " + $p.ExitCode
+```
+
+$f の1行目に表示されるパスが、Edgeのファイルかを確認してください。ExitCode が 0 か 3010 なら成功です。1619 のままなら、MSIのダウンロードをやり直します。
+
+Chromeの更新後の確認（Chromeを開いていた場合は、閉じて開き直してから）
+
+```powershell
+(Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
+```
