@@ -319,3 +319,21 @@ Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Un
 ```powershell
 New-Item -ItemType Directory "C:\Program Files\Google\Chrome\Application\zz_test" | Select-Object Name; Set-Content "C:\Program Files\Google\Chrome\Application\zz_test\a.exe" "test"; Get-ChildItem "C:\Program Files\Google\Chrome\Application\zz_test" | Select-Object Name,Length; Remove-Item "C:\Program Files\Google\Chrome\Application\zz_test" -Recurse -Force
 ```
+
+
+## 14. Chromeの展開（Temp\source…）が止まる場所の確認（1行ずつ実行）
+
+### 14-1. 直近のTemp\sourceフォルダの中身（ファイル数とサイズ）
+```powershell
+Get-ChildItem "C:\Program Files\Google\Chrome\Temp" -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 3 | ForEach-Object { $s=(Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum); $_.Name + " | " + $_.LastWriteTime + " | files=" + $s.Count + " | bytes=" + $s.Sum }
+```
+
+### 14-2. インストーラーのログの末尾
+```powershell
+Get-Content "$env:WINDIR\SystemTemp\chrome_installer.log" -Tail 25
+```
+
+### 14-3. いちばん新しいsourceフォルダの中のファイル名
+```powershell
+Get-ChildItem ((Get-ChildItem "C:\Program Files\Google\Chrome\Temp" -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName) -Recurse | Select-Object -First 20 FullName,Length
+```
