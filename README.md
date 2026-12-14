@@ -405,13 +405,22 @@ $k="HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall","HKLM:\SOFTWARE\W
 Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" } | Select-Object PSChildName,DisplayVersion,WindowsInstaller
 ```
 
-### 16-3 アンインストール（MSIの登録ごと）
+### 16-3 アンインストール（Chromeをすべて閉じてから）
 
-ExitCodeは、0・3010・1605（登録だけで実体なし）のどれかなら問題ありません。
+16-2の結果で、MSIの登録（{...}）と、setup.exe方式の「Google Chrome」の2種類が出ます。2段階で実行してください。ExitCodeは、0・3010・1605（登録だけで実体なし）のどれかなら問題ありません。
+
+**16-3a：MSIの登録のアンインストール**
 
 ```powershell
 $g = Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" -and $_.PSChildName -match '^\{' }
 foreach ($x in $g) { $p=Start-Process msiexec -ArgumentList @('/x',$x.PSChildName,'/qn','/l*v',"$env:USERPROFILE\Desktop\logs\chrome_uninst_$($x.DisplayVersion).log") -Wait -PassThru; $x.DisplayVersion + " ExitCode: " + $p.ExitCode }
+```
+
+**16-3b：setup.exe方式のChromeのアンインストール**
+
+```powershell
+$u = Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" -and $_.PSChildName -notmatch '^\{' }
+foreach ($x in $u) { if ($x.UninstallString -match '^"([^"]+)"\s*(.*)$') { $p=Start-Process $Matches[1] -ArgumentList ($Matches[2] + ' --force-uninstall') -Wait -PassThru; $x.DisplayVersion + " ExitCode: " + $p.ExitCode } else { "形式が違います: " + $x.UninstallString } }
 ```
 
 ### 16-4 残りを削除（Chromeのフォルダ、Google Updateの登録、Chromeのアンインストール情報）
