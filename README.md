@@ -337,3 +337,26 @@ Get-Content "$env:WINDIR\SystemTemp\chrome_installer.log" -Tail 25
 ```powershell
 Get-ChildItem ((Get-ChildItem "C:\Program Files\Google\Chrome\Temp" -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName) -Recurse | Select-Object -First 20 FullName,Length
 ```
+
+
+## 15. セキュリティ製品のフィルタドライバと動作中プロセスの確認（1行ずつ実行・管理者PowerShell）
+
+### 15-1. ファイル操作を監視するフィルタドライバの一覧
+```powershell
+fltmc filters
+```
+
+### 15-2. 動作中のセキュリティ関連プロセス
+```powershell
+Get-Process | Where-Object { $_.Name -match '^(xagt|ntrt|tm|pcc|dsa|ds_agent|lan)' } | Select-Object Name,Id | Sort-Object Name
+```
+
+### 15-3. コード整合性（実行のブロック）のログ（直近10件）
+```powershell
+Get-WinEvent -LogName "Microsoft-Windows-CodeIntegrity/Operational" -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated,Id,@{n="Msg";e={$_.Message.Substring(0,[Math]::Min(120,$_.Message.Length))}}
+```
+
+### 15-4. 今日のインストーラー（setup.exe）の終了・異常の記録（アプリケーションログ、直近2時間）
+```powershell
+Get-WinEvent -FilterHashtable @{LogName="Application";StartTime=(Get-Date).AddHours(-2)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'setup.exe|chrome|MsiInstaller' } | Select-Object -First 10 TimeCreated,Id,ProviderName
+```
