@@ -425,8 +425,10 @@ foreach ($x in $u) { if ($x.UninstallString -match '^"([^"]+)"\s*(.*)$') { $p=St
 
 ### 16-4 残りを削除（Chromeのフォルダ、Google Updateの登録、Chromeのアンインストール情報）
 
+Chromeのフォルダ（Temp に残骸が溜まっていることがあります）の削除は、Remove-Item だと数分以上かかることがあるため、1行目は rmdir を使います。「アクセスが拒否されました」と出たファイルが残っても、再インストールで上書きされるので、そのままで構いません。複数行は、まとめて貼り付けて構いません（最後の行が止まっていたら、Enterを1回押してください）。途中で Ctrl+C で止めたときは、残りの行をあらためて貼り付けてください。
+
 ```powershell
-Remove-Item "C:\Program Files\Google\Chrome" -Recurse -Force -ErrorAction SilentlyContinue
+cmd /c rmdir /s /q "C:\Program Files\Google\Chrome"
 Remove-Item "HKLM:\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463C-AFF1-A69D9E530F96}" -Recurse -ErrorAction SilentlyContinue
 Remove-Item "HKLM:\SOFTWARE\WOW6432Node\Google\Update\ClientState\{8A69D345-D564-463C-AFF1-A69D9E530F96}" -Recurse -ErrorAction SilentlyContinue
 Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" } | ForEach-Object { Remove-Item $_.PSPath -Recurse }
