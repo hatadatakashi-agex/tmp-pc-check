@@ -360,3 +360,81 @@ Get-WinEvent -LogName "Microsoft-Windows-CodeIntegrity/Operational" -MaxEvents 1
 ```powershell
 Get-WinEvent -FilterHashtable @{LogName="Application";StartTime=(Get-Date).AddHours(-2)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'setup.exe|chrome|MsiInstaller' } | Select-Object -First 10 TimeCreated,Id,ProviderName
 ```
+
+
+## 16. Chromeをクリーンに入れなおす（退避つき）
+
+管理者のPowerShellで、1ブロックずつ実行してください。変数は同じ画面の中で引き継がれます。失敗したときは、16-7で元のChromeに戻せます。ユーザーのデータ（ブックマーク・履歴など）は削除しません。
+
+### 16-1 退避（必ず最初に）
+
+```powershell
+$b="$env:USERPROFILE\Desktop\chrome_backup"; New-Item -ItemType Directory -Force $b | Out-Null
+New-Item -ItemType Directory -Force "$env:USERPROFILE\Desktop\logs" | Out-Null
+Copy-Item "C:\Program Files\Google\Chrome" "$b\Chrome_Program" -Recurse -Force
+Copy-Item "$env:LOCALAPPDATA\Google\Chrome\User Data\Default\Bookmarks" "$b\Bookmarks" -ErrorAction SilentlyContinue
+reg export "HKLM\SOFTWARE\WOW6432Node\Google" "$b\hklm_wow_google.reg" /y
+reg export "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall" "$b\uninstall64.reg" /y
+reg export "HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" "$b\uninstall32.reg" /y
+Get-ChildItem $b | Select-Object Name,Length
+```
+
+### 16-2 Chromeの登録を確認（写真をください）
+
+```powershell
+$k="HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall","HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" } | Select-Object PSChildName,DisplayVersion,WindowsInstaller
+```
+
+### 16-3 アンインストール（MSIの登録ごと）
+
+ExitCodeは、0・3010・1605（登録だけで実体なし）のどれかなら問題ありません。
+
+```powershell
+$g = Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" -and $_.PSChildName -match '^\{' }
+foreach ($x in $g) { $p=Start-Process msiexec -ArgumentList @('/x',$x.PSChildName,'/qn','/l*v',"$env:USERPROFILE\Desktop\logs\chrome_uninst_$($x.DisplayVersion).log") -Wait -PassThru; $x.DisplayVersion + " ExitCode: " + $p.ExitCode }
+```
+
+### 16-4 残りを削除（Chromeのフォルダ、Google Updateの登録、Chromeのアンインストール情報）
+
+```powershell
+Remove-Item "C:\Program Files\Google\Chrome" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item "HKLM:\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463C-AFF1-A69D9E530F96}" -Recurse -ErrorAction SilentlyContinue
+Remove-Item "HKLM:\SOFTWARE\WOW6432Node\Google\Update\ClientState\{8A69D345-D564-463C-AFF1-A69D9E530F96}" -Recurse -ErrorAction SilentlyContinue
+Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" } | ForEach-Object { Remove-Item $_.PSPath -Recurse }
+"--- 残り確認 ---"
+Test-Path "C:\Program Files\Google\Chrome"
+Get-ChildItem $k | Get-ItemProperty | Where-Object { $_.DisplayName -eq "Google Chrome" } | Select-Object PSChildName,DisplayVersion
+```
+
+### 16-5 再起動
+
+```powershell
+Restart-Computer
+```
+
+再起動したら、管理者のPowerShellを開き直してください。
+
+### 16-6 インストール（再起動のあと）
+
+```powershell
+$d="$env:USERPROFILE\Downloads"; New-Item -ItemType Directory -Force "$env:USERPROFILE\Desktop\logs" | Out-Null
+$p=Start-Process msiexec -ArgumentList @('/i',"$d\chrome_latest.msi",'/qn','/l*v',"$env:USERPROFILE\Desktop\logs\chrome_msi_clean.log") -Wait -PassThru; "ExitCode: " + $p.ExitCode
+(Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
+Get-ChildItem "C:\Program Files\Google\Chrome" | Select-Object Name
+Get-Content "C:\WINDOWS\SystemTemp\chrome_installer.log" -Tail 8
+```
+
+### 16-7 失敗したときに元のChromeへ戻す
+
+```powershell
+$b="$env:USERPROFILE\Desktop\chrome_backup"
+New-Item -ItemType Directory -Force "C:\Program Files\Google\Chrome" | Out-Null
+Copy-Item "$b\Chrome_Program\*" "C:\Program Files\Google\Chrome" -Recurse -Force
+reg import "$b\hklm_wow_google.reg"
+reg import "$b\uninstall32.reg"
+reg import "$b\uninstall64.reg"
+(Get-Item "C:\Program Files\Google\Chrome\Application\chrome.exe").VersionInfo.ProductVersion
+```
+
+戻したあと、Chromeを開いて起動できることを確認してください（137.0.7151.104）。
