@@ -483,3 +483,38 @@ Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi_clean.log" -Patter
 Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi_clean.log" -Pattern "Error \d+|failed|エラー|1603" | Select-Object -First 15 | ForEach-Object { $_.Line.Trim() }
 ```
 
+
+## 17. クリーンなインストールが失敗した理由の調査（16-8の続き）
+
+16-8のログで、MSIの中のGoogleのsetup（C:\WINDOWS\Installer\MSI....tmp）が、正常に終わらず、エラー1722で失敗していました。そのときの時刻（16:12ごろ）の記録を調べます。管理者のPowerShellで、1ブロックずつ実行して、写真を送ってください。何も変更しません。
+
+### 17-1 Googleのsetupのログ（SYSTEM側）
+
+```powershell
+Get-Item "C:\WINDOWS\SystemTemp\chrome_installer.log" | Select-Object LastWriteTime,Length
+Get-Content "C:\WINDOWS\SystemTemp\chrome_installer.log" -Tail 20
+```
+
+### 17-2 コード整合性（実行・読み込みのブロック）の記録（16:11〜16:14）
+
+```powershell
+$t=(Get-Date).Date
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-CodeIntegrity/Operational'; StartTime=$t.AddHours(16).AddMinutes(11); EndTime=$t.AddHours(16).AddMinutes(14)} -ErrorAction SilentlyContinue | ForEach-Object { $m=($_.Message -replace '\s+',' '); $_.TimeCreated.ToString('HH:mm:ss')+' ID'+$_.Id+' '+$m.Substring(0,[Math]::Min(400,$m.Length)) }
+```
+
+### 17-3 アプリケーションログ（16:11〜16:14）
+
+```powershell
+$t=(Get-Date).Date
+Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$t.AddHours(16).AddMinutes(11); EndTime=$t.AddHours(16).AddMinutes(14)} -ErrorAction SilentlyContinue | Select-Object @{n='Time';e={$_.TimeCreated.ToString('HH:mm:ss')}},Id,ProviderName | Format-Table -AutoSize
+```
+
+### 17-4 アプリの実行制限（AppLocker、ソフトウェア制限ポリシー）の有無
+
+```powershell
+Get-ChildItem "HKLM:\SOFTWARE\Policies\Microsoft\Windows\SrpV2" -ErrorAction SilentlyContinue | Select-Object Name
+Get-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Safer\CodeIdentifiers" -ErrorAction SilentlyContinue | Select-Object DefaultLevel,TransparentEnabled
+"--- AppLocker ---"
+(Get-AppLockerPolicy -Effective -ErrorAction SilentlyContinue).RuleCollections | Select-Object -First 5 | ForEach-Object { $_.GetType().Name }
+```
+
