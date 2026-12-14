@@ -162,3 +162,29 @@ reg query "HKLM\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463C-A
 - Edge：Microsoft Edge for Business のダウンロードページ（Windows 64ビット、MSI）
 
 ダウンロードしたら、6のコマンドの `*Edge*` の部分を、ファイル名に合わせて使います。Chromeも、同じ要領で名前を合わせてください。
+
+## 9. Chrome：MSIが成功なのに何も入らない原因を見る
+
+MSIのログの終わり15行（最後の「終了ステータス」などを見る）
+
+```powershell
+Get-Content "$env:USERPROFILE\Desktop\logs\chrome_msi.log" -Tail 15
+```
+
+Chromeのインストーラー自身のログが、MSIの実行時に更新されたか（更新日時を見る）
+
+```powershell
+Get-Item "$env:WINDIR\SystemTemp\chrome_installer.log","$env:WINDIR\SystemTemp\msedge_installer.log" | Select-Object Name,LastWriteTime,Length | Format-Table -AutoSize
+```
+
+Chromeのインストーラーのログの終わり25行
+
+```powershell
+Get-Content "$env:WINDIR\SystemTemp\chrome_installer.log" -Tail 25
+```
+
+MSIのログから、エラーや拒否を示す行を探す（英語と日本語）
+
+```powershell
+Select-String -Path "$env:USERPROFILE\Desktop\logs\chrome_msi.log" -Pattern "Return value 3|エラー|失敗|Error|DowngradeError|newer|既に|新しい|ポリシー|policy" | Select-Object -First 15 | ForEach-Object { $_.Line.Trim() }
+```
